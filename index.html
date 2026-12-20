@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Doubt AI</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f7fc;
+    color: #1e293b;
+}
+
+header {
+    background: linear-gradient(120deg, #172554, #2563eb);
+    color: white;
+    padding: 30px 7%;
+}
+
+.header-content {
+    max-width: 1150px;
+    margin: auto;
+}
+
+header h1 {
+    font-size: 27px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #dbeafe;
+    font-size: 14px;
+}
+
+.container {
+    max-width: 1150px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.welcome {
+    margin-bottom: 25px;
+}
+
+.welcome h2 {
+    font-size: 25px;
+    margin-bottom: 7px;
+}
+
+.welcome p {
+    color: #64748b;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    background: white;
+    padding: 23px;
+    border-radius: 13px;
+    box-shadow: 0 3px 12px #00000008;
+    border: 1px solid #e2e8f0;
+}
+
+.stat-card span {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.stat-card h2 {
+    color: #2563eb;
+    font-size: 30px;
+    margin-top: 10px;
+}
+
+.content-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    align-items: start;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 13px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 3px 12px #00000008;
+    margin-bottom: 22px;
+}
+
+.card h2 {
+    font-size: 19px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 17px;
+    outline: none;
+}
+
+input:focus, textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px #2563eb18;
+}
+
+textarea {
+    height: 115px;
+    resize: vertical;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 13px 22px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    font-size: 14px;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.doubt-item {
+    padding: 13px;
+    margin-top: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.cluster {
+    background: #f8faff;
+    border: 1px solid #dbeafe;
+    padding: 17px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+.cluster h3 {
+    color: #2563eb;
+    font-size: 15px;
+    margin-bottom: 12px;
+}
+
+.cluster ul {
+    padding-left: 20px;
+}
+
+.cluster li {
+    margin: 9px 0;
+    font-size: 14px;
+    color: #475569;
+}
+
+.search-box {
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.empty {
+    padding: 20px;
+    text-align: center;
+    color: #64748b;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-top: 12px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media(max-width: 750px) {
+    .content-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    header h1 {
+        font-size: 21px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="header-content">
+        <h1>Smart Doubt AI</h1>
+        <a href="/faculty" style="
+    display: inline-block;
+    background: #2457a7;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    margin: 10px 0;
+    font-weight: bold;
+">
+    Faculty Dashboard →
+</a>
+        {% if request.args.get('duplicate') == 'yes' %}
+<div style="background:#fff3cd; color:#856404; padding:15px; 
+border-radius:8px; margin:15px 0;">
+    ⚠️ <strong>Similar Doubt Detected!</strong>
+    <p>A similar academic question already exists.
+    Please check the submitted doubts.</p>
+</div>
+{% endif %}
+        <p>Smart Learning Through Machine Learning</p>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h2>Welcome, Student! 👋</h2>
+        <p>Manage your academic doubts with intelligent machine learning.</p>
+    </div>
+
+    <!-- Dashboard Statistics -->
+    <div class="stats">
+
+        <div class="stat-card">
+            <span>Total Submitted Doubts</span>
+            <h2>{{ doubts|length }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>ML Clusters Generated</span>
+            <h2>{{ clusters|length }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>System Status</span>
+            <h2 style="font-size:20px;color:#16a34a;">
+                ● Active
+            </h2>
+        </div>
+
+    </div>
+
+    <div class="content-grid">
+
+        <!-- Student Submission -->
+        <div class="card">
+
+            <h2>📝 Submit Your Doubt</h2>
+
+            <p class="subtitle">
+                Enter your details and academic question.
+            </p>
+
+            <form action="/submit" method="POST">
+
+                <label>Student Name</label>
+                <input
+                    type="text"
+                    name="student_name"
+                    placeholder="Enter your name"
+                    required
+                >
+
+                <label>USN</label>
+                <input
+                    type="text"
+                    name="usn"
+                    placeholder="Enter your USN"
+                    required
+                >
+
+                <label>Department</label>
+                <input
+                    type="text"
+                    name="department"
+                    placeholder="Example: ISE"
+                    required
+                >
+
+                <label>Academic Doubt</label>
+                <textarea
+                    name="doubt"
+                    placeholder="Type your academic question here..."
+                    required
+                ></textarea>
+
+                <button type="submit">
+                    Submit Doubt →
+                </button>
+
+            </form>
+
+        </div>
+
+        <!-- Submitted Doubts -->
+        <div class="card">
+
+            <h2>📚 Submitted Doubts</h2>
+
+            <p class="subtitle">
+                View and search submitted academic questions.
+            </p>
+
+            <input
+                type="text"
+                id="searchInput"
+                class="search-box"
+                placeholder="Search your doubts..."
+                onkeyup="searchDoubts()"
+            >
+
+            <div id="doubtList">
+
+                {% if doubts %}
+
+                   {% for doubt in doubts %}
+
+<div class="doubt-item" style="
+    background: #f3f6fb;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 8px;
+">
+
+    <p>{{ doubt['doubt'] }}</p>
+
+    <p>
+        <strong>Status:</strong>
+
+        {% if doubt['status'] == 'Resolved' %}
+            <span style="color: green;">Resolved ✓</span>
+
+        {% elif doubt['status'] == 'In Progress' %}
+            <span style="color: blue;">In Progress</span>
+
+        {% else %}
+            <span style="color: orange;">Pending</span>
+        {% endif %}
+
+    </p>
+
+</div>
+
+{% endfor %}
+
+                {% else %}
+
+                    <div class="empty">
+                        No doubts submitted yet.
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+            <p id="noResult" class="empty" style="display:none;">
+                No matching doubts found.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- Machine Learning Results -->
+    <div class="card">
+
+        <h2>🧠 Machine Learning Results</h2>
+
+        <p class="subtitle">
+            Similar academic questions are organized using
+            TF-IDF and K-Means clustering.
+        </p>
+
+        {% if clusters %}
+
+            {% for name, questions in clusters.items() %}
+
+                <div class="cluster">
+
+                    <h3>{{ name }}</h3>
+
+                    <ul>
+
+                    {% for question in questions %}
+
+                        <li>{{ question }}</li>
+
+                    {% endfor %}
+
+                    </ul>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="empty">
+                Submit more distinct doubts to generate
+                machine learning clusters.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<footer>
+    AI-Based Student Doubt Clustering | Mini Project
+    <br><br>
+    Powered by Python, Flask and Machine Learning
+</footer>
+
+<script>
+function searchDoubts() {
+
+    let input = document.getElementById("searchInput")
+        .value.toLowerCase();
+
+    let items = document.querySelectorAll(".doubt-item");
+
+    let visibleCount = 0;
+
+    items.forEach(function(item) {
+
+        let text = item.textContent.toLowerCase();
+
+        if (text.includes(input)) {
+            item.style.display = "block";
+            visibleCount++;
+        } else {
+            item.style.display = "none";
+        }
+
+    });
+
+    document.getElementById("noResult").style.display =
+        visibleCount === 0 ? "block" : "none";
+}
+</script>
+
+</body>
+</html>
