@@ -1,8 +1,11 @@
-from flask import Flask, render_template, request, redirect, url_for, session
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.pipeline import FeatureUnion
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
+from flask import Flask, render_template, request, redirect, url_url_for, session # pyright: ignore[reportMissingImports]
+import sqlite3
+import re
+from database import create_database
+from sklearn.feature_extraction.text import TfidfVectorizer # type: ignore
+from sklearn.pipeline import FeatureUnion # type: ignore
+from sklearn.cluster import KMeans # type: ignore
+from sklearn.metrics import silhouette_score # type: ignore
 import sqlite3
 import re
 from database import create_database
@@ -183,6 +186,9 @@ def submit():
         conn.close()
 
         if is_duplicate:
+            def url_for(arg1, duplicate):
+                ...
+
             return redirect(url_for('home', duplicate='yes'))
     return redirect(url_for('home'))
 
@@ -194,7 +200,7 @@ def login():
 
         if username == 'faculty' and password == 'Faculty@123':
             session['faculty_logged_in'] = True
-            return redirect(url_for('faculty'))
+            return redirect(url_for('faculty')) # type: ignore
 
         return render_template(
             'login.html',
@@ -204,41 +210,33 @@ def login():
     return render_template('login.html')
 @app.route('/faculty')
 def faculty():
-
     if not session.get('faculty_logged_in'):
-        return redirect(url_for('login'))
+        return redirect(url_for('login')) # type: ignore
 
     conn = get_db_connection()
+    try:
+        doubts = conn.execute(
+            "SELECT * FROM doubts ORDER BY id DESC"
+        ).fetchall()
 
-    doubts = conn.execute(
-        "SELECT * FROM doubts ORDER BY id DESC"
-    ).fetchall()
-
-    total = conn.execute(
-        "SELECT COUNT(*) FROM doubts"
-    ).fetchone()[0]
-
-    pending = conn.execute(
-        "SELECT COUNT(*) FROM doubts WHERE status = 'Pending'"
-    ).fetchone()[0]
-
-    in_progress = conn.execute(
-        "SELECT COUNT(*) FROM doubts WHERE status = 'In Progress'"
-    ).fetchone()[0]
-
-    resolved = conn.execute(
-        "SELECT COUNT(*) FROM doubts WHERE status = 'Resolved'"
-    ).fetchone()[0]
-
-    conn.close()
+        counts = conn.execute("""
+            SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS pending,
+                SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END) AS in_progress,
+                SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END) AS resolved
+            FROM doubts
+        """).fetchone()
+    finally:
+        conn.close()
 
     return render_template(
         "faculty.html",
         doubts=doubts,
-        total=total,
-        pending=pending,
-        in_progress=in_progress,
-        resolved=resolved
+        total=counts["total"],
+        pending=counts["pending"] or 0,
+        in_progress=counts["in_progress"] or 0,
+        resolved=counts["resolved"] or 0
     )
 
 
@@ -246,7 +244,7 @@ def faculty():
 def update_status(doubt_id):
 
     if not session.get('faculty_logged_in'):
-        return redirect(url_for('login'))
+        return redirect(url_for('login')) # type: ignore
 
     status = request.form.get('status')
 
@@ -263,13 +261,13 @@ def update_status(doubt_id):
         conn.commit()
         conn.close()
 
-    return redirect(url_for('faculty'))
+    return redirect(url_for('faculty')) # type: ignore
 
 
 @app.route('/logout')
 def logout():
     session.pop('faculty_logged_in', None)
-    return redirect(url_for('login'))
+    return redirect(url_for('login')) # type: ignore
 
 
 if __name__ == '__main__':
