@@ -5,9 +5,12 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 import sqlite3
 import re
+from database import create_database
 
 app = Flask(__name__)
 app.secret_key = "change-this-to-a-long-random-secret"
+
+create_database()
 
 
 def get_db_connection():
