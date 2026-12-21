@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            margin: 0;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #173b72;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #eaf0fa;
+        }
+
+        select, button {
+            padding: 9px;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #2457a7;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .status-form {
+            display: flex;
+            gap: 6px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Faculty Dashboard</h1>
+    <a href="/logout" style="
+    background:#d9534f;
+    color:white;
+    padding:10px 18px;
+    border-radius:6px;
+    text-decoration:none;
+">
+    Logout
+</a>
+    <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:15px; margin:20px 0;">
+
+    <div class="card">
+        <h2>{{ total }}</h2>
+        <p>Total Doubts</p>
+    </div>
+
+    <div class="card">
+        <h2>{{ pending }}</h2>
+        <p>Pending</p>
+    </div>
+
+    <div class="card">
+        <h2>{{ in_progress }}</h2>
+        <p>In Progress</p>
+    </div>
+
+    <div class="card">
+        <h2>{{ resolved }}</h2>
+        <p>Resolved</p>
+    </div>
+
+</div>
+    <p>Manage and monitor student academic doubts.</p>
+
+    <div class="card">
+        <h2>Submitted Student Doubts</h2>
+
+        <table>
+            <tr>
+                <th>Student</th>
+                <th>USN</th>
+                <th>Department</th>
+                <th>Academic Doubt</th>
+                <th>Status</th>
+                <th>Update</th>
+            </tr>
+
+            {% for doubt in doubts %}
+            <tr>
+                <td>{{ doubt['student_name'] }}</td>
+                <td>{{ doubt['usn'] }}</td>
+                <td>{{ doubt['department'] }}</td>
+                <td>{{ doubt['doubt'] }}</td>
+
+                <td>{{ doubt['status'] }}</td>
+
+                <td>
+                    <form class="status-form"
+                          action="{{ url_for('update_status', doubt_id=doubt['id']) }}"
+                          method="POST">
+
+                        <select name="status">
+                            <option value="Pending"
+                                {% if doubt['status'] == 'Pending' %}selected{% endif %}>
+                                Pending
+                            </option>
+
+                            <option value="In Progress"
+                                {% if doubt['status'] == 'In Progress' %}selected{% endif %}>
+                                In Progress
+                            </option>
+
+                            <option value="Resolved"
+                                {% if doubt['status'] == 'Resolved' %}selected{% endif %}>
+                                Resolved
+                            </option>
+                        </select>
+
+                        <button type="submit">Save</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6">No student doubts submitted yet.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <p><a href="/">Back to Student Homepage</a></p>
+
+</div>
+</body>
+</html>
