@@ -2,16 +2,16 @@ import os
 import re
 import sqlite3
 
-from flask import (
+from flask import ( 
     Flask, render_template, request,
     redirect, url_for, session, flash
 )
 
 from database import create_database
 
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
+from sklearn.feature_extraction.text import TfidfVectorizer # type: ignore
+from sklearn.cluster import KMeans 
+from sklearn.metrics import silhouette_score 
 
 
 app = Flask(__name__)
