@@ -2,16 +2,13 @@ import os
 import re
 import sqlite3
 
-from flask import ( 
+from flask import (
     Flask, render_template, request,
     redirect, url_for, session, flash
 )
 
-from database import create_database
-
-from sklearn.feature_extraction.text import TfidfVectorizer # type: ignore
-from sklearn.cluster import KMeans 
-from sklearn.metrics import silhouette_score 
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.cluster import KMeans
 
 
 app = Flask(__name__)
@@ -20,13 +17,55 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "students.db")
 
 app.secret_key = os.environ.get(
-    "SECRET_KEY", "change-this-to-a-long-random-secret"
+    "SECRET_KEY",
+    "smart-doubt-ai-secret-key-change-this"
 )
 
 FACULTY_USERNAME = os.environ.get("FACULTY_USERNAME", "faculty")
 FACULTY_PASSWORD = os.environ.get("FACULTY_PASSWORD", "Faculty@123")
 
-create_database(DB_PATH)
+
+# Create and update the database safely
+def create_database():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS doubts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_name TEXT,
+            usn TEXT,
+            department TEXT,
+            doubt TEXT NOT NULL,
+            status TEXT DEFAULT 'Pending'
+        )
+    """)
+
+    cursor.execute("PRAGMA table_info(doubts)")
+    columns = [column[1] for column in cursor.fetchall()]
+
+    required_columns = {
+        "student_name": "TEXT",
+        "usn": "TEXT",
+        "department": "TEXT",
+        "doubt": "TEXT",
+        "status": "TEXT DEFAULT 'Pending'"
+    }
+
+    for column, definition in required_columns.items():
+        if column not in columns:
+            cursor.execute(
+                f"ALTER TABLE doubts ADD COLUMN {column} {definition}"
+            )
+
+    cursor.execute("""
+        UPDATE doubts
+        SET status = 'Pending'
+        WHERE status IS NULL OR status = ''
+    """)
+
+    conn.commit()
+    conn.close()
 
 
 def get_db_connection():
@@ -35,28 +74,32 @@ def get_db_connection():
     return conn
 
 
-def clean_text(text):
-    return re.sub(r"\s+", " ", text.strip())
+def clean_text(value):
+    return re.sub(r"\s+", " ", value.strip())
 
 
+# Check whether a similar doubt already exists
 def is_duplicate(doubt):
     conn = get_db_connection()
-    doubts = conn.execute(
-        "SELECT doubt FROM doubts"
+
+    rows = conn.execute(
+        "SELECT doubt FROM doubts WHERE doubt IS NOT NULL"
     ).fetchall()
+
     conn.close()
 
-    if not doubts:
-        return False
+    existing = [row["doubt"] for row in rows if row["doubt"]]
 
-    existing = [row["doubt"] for row in doubts]
-    existing.append(doubt)
+    if not existing:
+        return False
 
     try:
         vectorizer = TfidfVectorizer()
-        matrix = vectorizer.fit_transform(existing)
+        matrix = vectorizer.fit_transform(existing + [doubt])
 
-        similarities = (matrix[-1] @ matrix[:-1].T).toarray()[0]
+        similarities = (
+            matrix[-1] @ matrix[:-1].T
+        ).toarray()[0]
 
         return any(score >= 0.85 for score in similarities)
 
@@ -64,15 +107,18 @@ def is_duplicate(doubt):
         return False
 
 
+# Group similar doubts using KMeans
 def cluster_doubts():
     conn = get_db_connection()
+
     rows = conn.execute(
-        "SELECT id, doubt FROM doubts"
+        "SELECT id, doubt FROM doubts WHERE doubt IS NOT NULL"
     ).fetchall()
+
     conn.close()
 
     if len(rows) < 2:
-        return []
+        return {}
 
     doubts = [row["doubt"] for row in rows]
 
@@ -90,44 +136,46 @@ def cluster_doubts():
 
         labels = model.fit_predict(features)
 
-        results = []
+        results = {}
 
         for row, label in zip(rows, labels):
-            results.append({
-                "id": row["id"],
-                "doubt": row["doubt"],
-                "cluster": int(label) + 1
-            })
+            cluster_name = f"Cluster {int(label) + 1}"
+
+            if cluster_name not in results:
+                results[cluster_name] = []
+
+            results[cluster_name].append(row["doubt"])
 
         return results
 
     except ValueError:
-        return []
+        return {}
 
 
+# Student home page
 @app.route("/")
 def home():
     conn = get_db_connection()
 
-    total = conn.execute(
-        "SELECT COUNT(*) FROM doubts"
-    ).fetchone()[0]
+    doubts = conn.execute(
+        "SELECT * FROM doubts ORDER BY id DESC"
+    ).fetchall()
 
+    total = len(doubts)
     conn.close()
 
     clusters = cluster_doubts()
 
-    cluster_count = len(set(
-        item["cluster"] for item in clusters
-    ))
-
     return render_template(
         "index.html",
+        doubts=doubts,
+        clusters=clusters,
         total=total,
-        cluster_count=cluster_count
+        cluster_count=len(clusters)
     )
 
 
+# Student submits a doubt
 @app.route("/submit", methods=["POST"])
 def submit():
     student_name = clean_text(request.form.get("student_name", ""))
@@ -147,10 +195,10 @@ def submit():
     conn.execute(
         """
         INSERT INTO doubts
-        (student_name, usn, department, doubt)
-        VALUES (?, ?, ?, ?)
+        (student_name, usn, department, doubt, status)
+        VALUES (?, ?, ?, ?, ?)
         """,
-        (student_name, usn, department, doubt)
+        (student_name, usn, department, doubt, "Pending")
     )
 
     conn.commit()
@@ -159,6 +207,7 @@ def submit():
     return redirect(url_for("home", submitted="yes"))
 
 
+# Faculty login
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -177,6 +226,7 @@ def login():
     return render_template("login.html")
 
 
+# Faculty dashboard
 @app.route("/faculty")
 def faculty():
     if not session.get("faculty_logged_in"):
@@ -188,6 +238,22 @@ def faculty():
         "SELECT * FROM doubts ORDER BY id DESC"
     ).fetchall()
 
+    total = conn.execute(
+        "SELECT COUNT(*) FROM doubts"
+    ).fetchone()[0]
+
+    pending = conn.execute(
+        "SELECT COUNT(*) FROM doubts WHERE status = 'Pending'"
+    ).fetchone()[0]
+
+    in_progress = conn.execute(
+        "SELECT COUNT(*) FROM doubts WHERE status = 'In Progress'"
+    ).fetchone()[0]
+
+    resolved = conn.execute(
+        "SELECT COUNT(*) FROM doubts WHERE status = 'Resolved'"
+    ).fetchone()[0]
+
     conn.close()
 
     clusters = cluster_doubts()
@@ -195,18 +261,23 @@ def faculty():
     return render_template(
         "faculty.html",
         doubts=doubts,
-        clusters=clusters
+        clusters=clusters,
+        total=total,
+        pending=pending,
+        in_progress=in_progress,
+        resolved=resolved
     )
 
 
+# Faculty updates doubt status
 @app.route("/update_status/<int:doubt_id>", methods=["POST"])
 def update_status(doubt_id):
     if not session.get("faculty_logged_in"):
         return redirect(url_for("login"))
 
-    status = request.form.get("status", "Pending")
+    status = request.form.get("status", "")
 
-    if status not in ["Pending", "Resolved"]:
+    if status not in ["Pending", "In Progress", "Resolved"]:
         flash("Invalid status.")
         return redirect(url_for("faculty"))
 
@@ -223,6 +294,7 @@ def update_status(doubt_id):
     return redirect(url_for("faculty"))
 
 
+# Faculty logout
 @app.route("/logout")
 def logout():
     session.pop("faculty_logged_in", None)
@@ -230,4 +302,5 @@ def logout():
 
 
 if __name__ == "__main__":
+    create_database()
     app.run(debug=True)
